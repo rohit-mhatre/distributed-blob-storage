@@ -1,0 +1,126 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ include "blob-storage.fullname" . }}
+  labels:
+    {{- include "blob-storage.labels" . | nindent 4 }}
+spec:
+  serviceName: {{ include "blob-storage.fullname" . }}-headless
+  replicas: {{ .Values.replicas }}
+  selector:
+    matchLabels:
+      {{- include "blob-storage.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "blob-storage.selectorLabels" . | nindent 8 }}
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+    spec:
+      serviceAccountName: {{ include "blob-storage.serviceAccountName" . }}
+      securityContext:
+        fsGroup: {{ .Values.podSecurityContext.fsGroup }}
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+      - name: {{ .Chart.Name }}
+        image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+        imagePullPolicy: {{ .Values.image.pullPolicy }}
+        ports:
+        - name: http
+          containerPort: {{ .Values.service.http.port }}
+          protocol: TCP
+        - name: metrics
+          containerPort: {{ .Values.metrics.port }}
+          protocol: TCP
+        - name: membership
+          containerPort: {{ .Values.membership.port }}
+          protocol: TCP
+        env:
+        - name: POD_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        - name: POD_NAMESPACE
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.namespace
+        - name: BLOB_STORAGE_NODE_ID
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        - name: BLOB_STORAGE_DATA_DIR
+          value: {{ .Values.storage.dataDir }}
+        - name: BLOB_STORAGE_PORT
+          value: "{{ .Values.service.http.port }}"
+        - name: BLOB_STORAGE_MEMBERSHIP_BIND_ADDR
+          value: "0.0.0.0"
+        - name: BLOB_STORAGE_MEMBERSHIP_BIND_PORT
+          value: "{{ .Values.membership.port }}"
+        - name: BLOB_STORAGE_MEMBERSHIP_PEERS
+          value: {{ include "blob-storage.membershipPeers" . | quote }}
+        - name: BLOB_STORAGE_REPLICATION_FACTOR
+          value: "{{ .Values.replication.factor }}"
+        - name: BLOB_STORAGE_REPLICATION_QUORUM_WRITES
+          value: "{{ .Values.replication.quorumWrites }}"
+        - name: BLOB_STORAGE_REPLICATION_QUORUM_READS
+          value: "{{ .Values.replication.quorumReads }}"
+        - name: BLOB_STORAGE_LOG_LEVEL
+          value: {{ .Values.logLevel | quote }}
+        - name: BLOB_STORAGE_SECURITY_ENABLE_SERVER_SIDE_ENCRYPTION
+          value: {{ .Values.security.encryption.enabled | quote }}
+        - name: BLOB_STORAGE_SECURITY_KMS_PROVIDER
+          value: {{ .Values.security.encryption.kmsProvider | quote }}
+        {{- if .Values.extraEnv }}
+        {{- toYaml .Values.extraEnv | nindent 8 }}
+        {{- end }}
+        volumeMounts:
+        - name: data
+          mountPath: {{ .Values.storage.dataDir }}
+        - name: certs
+          mountPath: {{ .Values.storage.dataDir }}/certs
+        - name: config
+          mountPath: /config
+          readOnly: true
+        {{- with .Values.resources }}
+        resources:
+          {{- toYaml . | nindent 10 }}
+        {{- end }}
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: http
+          initialDelaySeconds: {{ .Values.probes.liveness.initialDelaySeconds }}
+          periodSeconds: {{ .Values.probes.liveness.periodSeconds }}
+          timeoutSeconds: {{ .Values.probes.liveness.timeoutSeconds }}
+          failureThreshold: {{ .Values.probes.liveness.failureThreshold }}
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: http
+          initialDelaySeconds: {{ .Values.probes.readiness.initialDelaySeconds }}
+          periodSeconds: {{ .Values.probes.readiness.periodSeconds }}
+          timeoutSeconds: {{ .Values.probes.readiness.timeoutSeconds }}
+          failureThreshold: {{ .Values.probes.readiness.failureThreshold }}
+        startupProbe:
+          httpGet:
+            path: /health
+            port: http
+          initialDelaySeconds: {{ .Values.probes.startup.initialDelaySeconds }}
+          periodSeconds: {{ .Values.probes.startup.periodSeconds }}
+          timeoutSeconds: {{ .Values.probes.startup.timeoutSeconds }}
+          failureThreshold: {{ .Values.probes.startup.failureThreshold }}
+  volumeClaimTemplates:
+  - metadata:
+      name: data
+    spec:
+      accessModes: [ "ReadWriteOnce" ]
+      {{- if .Values.storage.storageClassName }}
+      storageClassName: {{ .Values.storage.storageClassName }}
+      {{- end }}
+      resources:
+        requests:
+          storage: {{ .Values.storage.size }}
+

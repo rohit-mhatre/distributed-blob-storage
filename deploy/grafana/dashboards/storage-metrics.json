@@ -1,0 +1,260 @@
+{
+  "dashboard": {
+    "title": "Blob Storage - Storage Metrics",
+    "tags": ["blob-storage", "storage"],
+    "timezone": "browser",
+    "schemaVersion": 16,
+    "version": 1,
+    "refresh": "30s",
+    "panels": [
+      {
+        "id": 1,
+        "title": "Disk Usage",
+        "type": "gauge",
+        "gridPos": {"h": 8, "w": 6, "x": 0, "y": 0},
+        "targets": [
+          {
+            "expr": "(1 - (node_filesystem_avail_bytes{mountpoint=\"/data\"} / node_filesystem_size_bytes{mountpoint=\"/data\"})) * 100",
+            "legendFormat": "{{instance}}"
+          }
+        ],
+        "options": {
+          "unit": "percent",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {"value": 0, "color": "green"},
+              {"value": 75, "color": "yellow"},
+              {"value": 85, "color": "orange"},
+              {"value": 95, "color": "red"}
+            ]
+          }
+        }
+      },
+      {
+        "id": 2,
+        "title": "Disk Space Available",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 6, "y": 0},
+        "targets": [
+          {
+            "expr": "node_filesystem_avail_bytes{mountpoint=\"/data\"}",
+            "legendFormat": "{{instance}}"
+          },
+          {
+            "expr": "node_filesystem_size_bytes{mountpoint=\"/data\"}",
+            "legendFormat": "{{instance}} - Total"
+          }
+        ],
+        "yaxes": [
+          {"format": "bytes", "label": "Bytes"},
+          {"format": "short"}
+        ]
+      },
+      {
+        "id": 3,
+        "title": "Total Blobs",
+        "type": "stat",
+        "gridPos": {"h": 8, "w": 6, "x": 18, "y": 0},
+        "targets": [
+          {
+            "expr": "blob_storage_total_blobs",
+            "legendFormat": "Total Blobs"
+          }
+        ],
+        "options": {
+          "unit": "short",
+          "colorMode": "value"
+        }
+      },
+      {
+        "id": 4,
+        "title": "Total Blob Size",
+        "type": "stat",
+        "gridPos": {"h": 8, "w": 6, "x": 0, "y": 8},
+        "targets": [
+          {
+            "expr": "blob_storage_total_blob_size_bytes",
+            "legendFormat": "Total Size"
+          }
+        ],
+        "options": {
+          "unit": "bytes",
+          "colorMode": "value"
+        }
+      },
+      {
+        "id": 5,
+        "title": "Storage Operation Latency (P50, P95, P99)",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 6, "y": 8},
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.50, rate(blob_storage_storage_operation_duration_seconds_bucket[5m]))",
+            "legendFormat": "P50"
+          },
+          {
+            "expr": "histogram_quantile(0.95, rate(blob_storage_storage_operation_duration_seconds_bucket[5m]))",
+            "legendFormat": "P95"
+          },
+          {
+            "expr": "histogram_quantile(0.99, rate(blob_storage_storage_operation_duration_seconds_bucket[5m]))",
+            "legendFormat": "P99"
+          }
+        ],
+        "yaxes": [
+          {"format": "s", "label": "Latency (seconds)"},
+          {"format": "short"}
+        ]
+      },
+      {
+        "id": 6,
+        "title": "Storage Operations Rate",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 18, "y": 8},
+        "targets": [
+          {
+            "expr": "rate(blob_storage_storage_operations_total[5m])",
+            "legendFormat": "{{operation}}"
+          }
+        ],
+        "yaxes": [
+          {"format": "ops", "label": "Operations/sec"},
+          {"format": "short"}
+        ]
+      },
+      {
+        "id": 7,
+        "title": "Storage Error Rate",
+        "type": "stat",
+        "gridPos": {"h": 8, "w": 6, "x": 0, "y": 16},
+        "targets": [
+          {
+            "expr": "rate(blob_storage_storage_errors_total[5m])",
+            "legendFormat": "Errors/sec"
+          }
+        ],
+        "options": {
+          "unit": "ops",
+          "colorMode": "value"
+        },
+        "thresholds": {
+          "mode": "absolute",
+          "steps": [
+            {"value": 0, "color": "green"},
+            {"value": 0.01, "color": "yellow"},
+            {"value": 0.05, "color": "red"}
+          ]
+        }
+      },
+      {
+        "id": 8,
+        "title": "Storage Throughput (Bytes)",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 6, "y": 16},
+        "targets": [
+          {
+            "expr": "rate(blob_storage_storage_bytes_total[5m])",
+            "legendFormat": "{{operation}}"
+          }
+        ],
+        "yaxes": [
+          {"format": "Bps", "label": "Throughput"},
+          {"format": "short"}
+        ]
+      },
+      {
+        "id": 9,
+        "title": "Storage I/O Wait",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 6, "x": 18, "y": 16},
+        "targets": [
+          {
+            "expr": "rate(node_disk_io_time_seconds_total[5m])",
+            "legendFormat": "{{device}}"
+          }
+        ],
+        "yaxes": [
+          {"format": "s", "label": "I/O Wait (seconds)"},
+          {"format": "short"}
+        ]
+      },
+      {
+        "id": 10,
+        "title": "Blobs by Operation",
+        "type": "table",
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 24},
+        "targets": [
+          {
+            "expr": "rate(blob_storage_storage_operations_total[5m]) by (operation)",
+            "format": "table",
+            "instant": true,
+            "legendFormat": "{{operation}}"
+          }
+        ],
+        "columns": [
+          {"text": "Operation", "value": "operation"},
+          {"text": "Rate", "value": "Value"}
+        ]
+      },
+      {
+        "id": 11,
+        "title": "Storage Errors by Type",
+        "type": "table",
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 24},
+        "targets": [
+          {
+            "expr": "rate(blob_storage_storage_errors_total[5m]) by (error_type)",
+            "format": "table",
+            "instant": true,
+            "legendFormat": "{{error_type}}"
+          }
+        ],
+        "columns": [
+          {"text": "Error Type", "value": "error_type"},
+          {"text": "Rate", "value": "Value"}
+        ]
+      },
+      {
+        "id": 12,
+        "title": "Metadata Store Operations",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 32},
+        "targets": [
+          {
+            "expr": "rate(blob_storage_metadata_operations_total[5m])",
+            "legendFormat": "{{operation}}"
+          }
+        ],
+        "yaxes": [
+          {"format": "ops", "label": "Operations/sec"},
+          {"format": "short"}
+        ]
+      },
+      {
+        "id": 13,
+        "title": "Metadata Store Latency",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 32},
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.99, rate(blob_storage_metadata_operation_duration_seconds_bucket[5m]))",
+            "legendFormat": "P99"
+          }
+        ],
+        "yaxes": [
+          {"format": "s", "label": "Latency (seconds)"},
+          {"format": "short"}
+        ]
+      }
+    ],
+    "time": {
+      "from": "now-1h",
+      "to": "now"
+    },
+    "timepicker": {
+      "refresh_intervals": ["10s", "30s", "1m", "5m", "15m", "30m", "1h", "2h", "1d"]
+    }
+  }
+}
+

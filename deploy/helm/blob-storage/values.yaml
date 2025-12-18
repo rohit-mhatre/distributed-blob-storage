@@ -1,0 +1,96 @@
+# Default values for blob-storage
+replicas: 3
+
+image:
+  repository: blob-storage
+  tag: ""
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+
+nameOverride: ""
+fullnameOverride: ""
+
+serviceAccount:
+  create: true
+  annotations: {}
+  name: ""
+
+podSecurityContext:
+  fsGroup: 1000
+
+service:
+  type: ClusterIP
+  http:
+    port: 8080
+  loadBalancerIP: ""
+
+metrics:
+  port: 9090
+
+membership:
+  port: 7946
+
+storage:
+  dataDir: /data
+  tempDir: /tmp
+  writeBufferMB: 32
+  size: 100Gi
+  storageClassName: ""
+
+resources:
+  requests:
+    cpu: 500m
+    memory: 1Gi
+  limits:
+    cpu: 2000m
+    memory: 4Gi
+
+probes:
+  liveness:
+    initialDelaySeconds: 30
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 3
+  readiness:
+    initialDelaySeconds: 10
+    periodSeconds: 5
+    timeoutSeconds: 3
+    failureThreshold: 3
+  startup:
+    initialDelaySeconds: 10
+    periodSeconds: 5
+    timeoutSeconds: 3
+    failureThreshold: 30
+
+replication:
+  factor: 3
+  quorumWrites: 2
+  quorumReads: 2
+
+security:
+  tls:
+    enabled: false
+    certFile: ""
+    keyFile: ""
+  encryption:
+    enabled: true
+    kmsProvider: mock
+    kmsEndpoint: ""
+    algorithm: AES256-GCM
+    keyRotationInterval: 30d
+
+observability:
+  tracing:
+    exporter: stdout
+    sampleRatio: 0.05
+
+logLevel: info
+
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 2
+  maxUnavailable: ""
+
+extraEnv: []
+

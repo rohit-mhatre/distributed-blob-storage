@@ -1,0 +1,252 @@
+groups:
+  - name: blob_storage_cluster_health
+    interval: 30s
+    rules:
+      - alert: ClusterNodeDown
+        expr: up{job="blob-storage"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          component: cluster
+        annotations:
+          summary: "Cluster node is down"
+          description: "Node {{ $labels.instance }} has been down for more than 1 minute."
+
+      - alert: ClusterQuorumAtRisk
+        expr: count(up{job="blob-storage"} == 1) < 3
+        for: 30s
+        labels:
+          severity: critical
+          component: cluster
+        annotations:
+          summary: "Cluster quorum at risk"
+          description: "Only {{ $value }} node(s) are up. Quorum requires at least 3 nodes."
+
+      - alert: HighNodeCountVariation
+        expr: (count(up{job="blob-storage"} == 1) - count(up{job="blob-storage"} == 1 offset 5m)) / count(up{job="blob-storage"} == 1 offset 5m) > 0.3
+        for: 2m
+        labels:
+          severity: warning
+          component: cluster
+        annotations:
+          summary: "High node count variation detected"
+          description: "Node count changed by more than 30% in the last 5 minutes."
+
+  - name: blob_storage_replication
+    interval: 30s
+    rules:
+      - alert: ReplicationQuorumFailure
+        expr: blob_storage_replication_quorum_failures_total > 0
+        for: 1m
+        labels:
+          severity: critical
+          component: replication
+        annotations:
+          summary: "Replication quorum failure"
+          description: "Replication quorum failures detected. {{ $value }} failure(s) in the last minute."
+
+      - alert: HighReplicationLatency
+        expr: histogram_quantile(0.99, rate(blob_storage_replication_duration_seconds_bucket[5m])) > 10
+        for: 5m
+        labels:
+          severity: warning
+          component: replication
+        annotations:
+          summary: "High replication latency"
+          description: "P99 replication latency is {{ $value }}s, exceeding 10s threshold."
+
+      - alert: ReplicationFailureRate
+        expr: rate(blob_storage_replication_errors_total[5m]) > 0.1
+        for: 5m
+        labels:
+          severity: critical
+          component: replication
+        annotations:
+          summary: "High replication failure rate"
+          description: "Replication failure rate is {{ $value }}/s, exceeding 0.1/s threshold."
+
+      - alert: UnderReplicatedBlobs
+        expr: blob_storage_under_replicated_blobs > 100
+        for: 10m
+        labels:
+          severity: warning
+          component: replication
+        annotations:
+          summary: "High number of under-replicated blobs"
+          description: "{{ $value }} blobs are under-replicated, exceeding 100 threshold."
+
+      - alert: ReplicationLag
+        expr: blob_storage_replication_lag_seconds > 300
+        for: 5m
+        labels:
+          severity: warning
+          component: replication
+        annotations:
+          summary: "High replication lag"
+          description: "Replication lag is {{ $value }}s, exceeding 5 minute threshold."
+
+  - name: blob_storage_storage
+    interval: 30s
+    rules:
+      - alert: DiskSpaceLow
+        expr: (1 - (node_filesystem_avail_bytes{mountpoint="/data"} / node_filesystem_size_bytes{mountpoint="/data"})) > 0.85
+        for: 5m
+        labels:
+          severity: critical
+          component: storage
+        annotations:
+          summary: "Disk space is low"
+          description: "Disk usage is {{ $value | humanizePercentage }} on {{ $labels.instance }}."
+
+      - alert: DiskSpaceCritical
+        expr: (1 - (node_filesystem_avail_bytes{mountpoint="/data"} / node_filesystem_size_bytes{mountpoint="/data"})) > 0.95
+        for: 1m
+        labels:
+          severity: critical
+          component: storage
+        annotations:
+          summary: "Disk space is critically low"
+          description: "Disk usage is {{ $value | humanizePercentage }} on {{ $labels.instance }}. Immediate action required."
+
+      - alert: HighStorageOperationLatency
+        expr: histogram_quantile(0.99, rate(blob_storage_storage_operation_duration_seconds_bucket[5m])) > 2
+        for: 5m
+        labels:
+          severity: warning
+          component: storage
+        annotations:
+          summary: "High storage operation latency"
+          description: "P99 storage operation latency is {{ $value }}s, exceeding 2s threshold."
+
+      - alert: StorageErrorRate
+        expr: rate(blob_storage_storage_errors_total[5m]) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+          component: storage
+        annotations:
+          summary: "High storage error rate"
+          description: "Storage error rate is {{ $value }}/s, exceeding 0.05/s threshold."
+
+  - name: blob_storage_api
+    interval: 30s
+    rules:
+      - alert: HighAPIErrorRate
+        expr: rate(blob_storage_api_requests_total{status=~"5.."}[5m]) / rate(blob_storage_api_requests_total[5m]) > 0.05
+        for: 5m
+        labels:
+          severity: critical
+          component: api
+        annotations:
+          summary: "High API error rate"
+          description: "API error rate is {{ $value | humanizePercentage }}, exceeding 5% threshold."
+
+      - alert: HighAPIRequestLatency
+        expr: histogram_quantile(0.99, rate(blob_storage_api_request_duration_seconds_bucket[5m])) > 1
+        for: 5m
+        labels:
+          severity: warning
+          component: api
+        annotations:
+          summary: "High API request latency"
+          description: "P99 API request latency is {{ $value }}s, exceeding 1s threshold."
+
+      - alert: APIRequestRateSpike
+        expr: rate(blob_storage_api_requests_total[5m]) / rate(blob_storage_api_requests_total[5m] offset 15m) > 3
+        for: 2m
+        labels:
+          severity: warning
+          component: api
+        annotations:
+          summary: "API request rate spike detected"
+          description: "API request rate increased by {{ $value }}x compared to 15 minutes ago."
+
+      - alert: LowAPIThroughput
+        expr: rate(blob_storage_api_requests_total[5m]) < 1
+        for: 10m
+        labels:
+          severity: warning
+          component: api
+        annotations:
+          summary: "Low API throughput"
+          description: "API request rate is {{ $value }}/s, below 1/s threshold."
+
+  - name: blob_storage_metadata
+    interval: 30s
+    rules:
+      - alert: MetadataStoreErrors
+        expr: rate(blob_storage_metadata_store_errors_total[5m]) > 0.01
+        for: 5m
+        labels:
+          severity: critical
+          component: metadata
+        annotations:
+          summary: "Metadata store errors detected"
+          description: "Metadata store error rate is {{ $value }}/s, exceeding 0.01/s threshold."
+
+      - alert: MetadataStoreLatency
+        expr: histogram_quantile(0.99, rate(blob_storage_metadata_operation_duration_seconds_bucket[5m])) > 0.5
+        for: 5m
+        labels:
+          severity: warning
+          component: metadata
+        annotations:
+          summary: "High metadata store latency"
+          description: "P99 metadata operation latency is {{ $value }}s, exceeding 0.5s threshold."
+
+  - name: blob_storage_security
+    interval: 30s
+    rules:
+      - alert: HighAuthenticationFailures
+        expr: rate(blob_storage_auth_failures_total[5m]) > 1
+        for: 5m
+        labels:
+          severity: warning
+          component: security
+        annotations:
+          summary: "High authentication failure rate"
+          description: "Authentication failure rate is {{ $value }}/s, exceeding 1/s threshold. Possible security threat."
+
+      - alert: CertificateExpiring
+        expr: (blob_storage_certificate_expiry_seconds - time()) < 2592000
+        for: 1h
+        labels:
+          severity: warning
+          component: security
+        annotations:
+          summary: "Certificate expiring soon"
+          description: "Certificate on {{ $labels.instance }} expires in {{ $value | humanizeDuration }}."
+
+      - alert: CertificateExpired
+        expr: blob_storage_certificate_expiry_seconds < time()
+        for: 1m
+        labels:
+          severity: critical
+          component: security
+        annotations:
+          summary: "Certificate expired"
+          description: "Certificate on {{ $labels.instance }} has expired."
+
+  - name: blob_storage_hash_ring
+    interval: 30s
+    rules:
+      - alert: HashRingImbalance
+        expr: (max(blob_storage_hash_ring_keys_per_node) - min(blob_storage_hash_ring_keys_per_node)) / avg(blob_storage_hash_ring_keys_per_node) > 0.3
+        for: 10m
+        labels:
+          severity: warning
+          component: hash_ring
+        annotations:
+          summary: "Hash ring imbalance detected"
+          description: "Hash ring has {{ $value | humanizePercentage }} imbalance between nodes."
+
+      - alert: HashRingNodeCountMismatch
+        expr: blob_storage_hash_ring_node_count != count(up{job="blob-storage"} == 1)
+        for: 2m
+        labels:
+          severity: warning
+          component: hash_ring
+        annotations:
+          summary: "Hash ring node count mismatch"
+          description: "Hash ring has {{ $value }} nodes but {{ $labels.expected }} nodes are up."
+

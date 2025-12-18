@@ -1,0 +1,183 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: blob-storage
+  labels:
+    app: blob-storage
+spec:
+  serviceName: blob-storage-headless
+  replicas: 3
+  selector:
+    matchLabels:
+      app: blob-storage
+  template:
+    metadata:
+      labels:
+        app: blob-storage
+    spec:
+      serviceAccountName: blob-storage
+      securityContext:
+        fsGroup: 1000
+      containers:
+      - name: blob-storage
+        image: blob-storage:latest
+        imagePullPolicy: Always
+        ports:
+        - name: http
+          containerPort: 8080
+          protocol: TCP
+        - name: metrics
+          containerPort: 9090
+          protocol: TCP
+        - name: membership
+          containerPort: 7946
+          protocol: TCP
+        env:
+        - name: POD_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        - name: POD_NAMESPACE
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.namespace
+        - name: BLOB_STORAGE_NODE_ID
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        - name: BLOB_STORAGE_DATA_DIR
+          value: /data
+        - name: BLOB_STORAGE_PORT
+          value: "8080"
+        - name: BLOB_STORAGE_MEMBERSHIP_BIND_ADDR
+          value: "0.0.0.0"
+        - name: BLOB_STORAGE_MEMBERSHIP_BIND_PORT
+          value: "7946"
+        - name: BLOB_STORAGE_MEMBERSHIP_PEERS
+          value: "blob-storage-0.blob-storage-headless,blob-storage-1.blob-storage-headless,blob-storage-2.blob-storage-headless"
+        - name: BLOB_STORAGE_REPLICATION_FACTOR
+          value: "3"
+        - name: BLOB_STORAGE_REPLICATION_QUORUM_WRITES
+          value: "2"
+        - name: BLOB_STORAGE_REPLICATION_QUORUM_READS
+          value: "2"
+        - name: BLOB_STORAGE_LOG_LEVEL
+          value: "info"
+        - name: BLOB_STORAGE_SECURITY_ENABLE_SERVER_SIDE_ENCRYPTION
+          value: "true"
+        - name: BLOB_STORAGE_SECURITY_KMS_PROVIDER
+          value: "mock"
+        volumeMounts:
+        - name: data
+          mountPath: /data
+        - name: certs
+          mountPath: /data/certs
+        - name: config
+          mountPath: /config
+          readOnly: true
+        resources:
+          requests:
+            cpu: "500m"
+            memory: "1Gi"
+          limits:
+            cpu: "2000m"
+            memory: "4Gi"
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: http
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: http
+          initialDelaySeconds: 10
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 3
+        startupProbe:
+          httpGet:
+            path: /health
+            port: http
+          initialDelaySeconds: 10
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 30
+  volumeClaimTemplates:
+  - metadata:
+      name: data
+    spec:
+      accessModes: [ "ReadWriteOnce" ]
+      storageClassName: fast-ssd
+      resources:
+        requests:
+          storage: 100Gi
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: blob-storage-headless
+  labels:
+    app: blob-storage
+spec:
+  clusterIP: None
+  selector:
+    app: blob-storage
+  ports:
+  - name: http
+    port: 8080
+    targetPort: http
+    protocol: TCP
+  - name: metrics
+    port: 9090
+    targetPort: metrics
+    protocol: TCP
+  - name: membership
+    port: 7946
+    targetPort: membership
+    protocol: TCP
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: blob-storage
+  labels:
+    app: blob-storage
+spec:
+  type: ClusterIP
+  selector:
+    app: blob-storage
+  ports:
+  - name: http
+    port: 8080
+    targetPort: http
+    protocol: TCP
+  - name: metrics
+    port: 9090
+    targetPort: metrics
+    protocol: TCP
+
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: blob-storage
+  labels:
+    app: blob-storage
+
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: blob-storage-pdb
+spec:
+  minAvailable: 2
+  selector:
+    matchLabels:
+      app: blob-storage
+

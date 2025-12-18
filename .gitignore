@@ -1,0 +1,47 @@
+# Documentation (personal notes, analysis, resume bullets)
+docs/
+
+# IDE and editor settings
+
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Environment and secrets
+.env
+.env.*
+*.pem
+*.key
+*.crt
+
+# Build artifacts
+bin/
+blob-store
+blobctl
+*.exe
+*.out
+
+# Data directories (runtime)
+data/
+tmp/
+*.db
+*.log
+
+# Test and coverage
+coverage.out
+coverage.html
+*.test
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Go
+vendor/
+go.sum
+
+# Backups
+*.bak
+*.backup

@@ -1,0 +1,39 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "blob-storage.fullname" . }}-config
+  labels:
+    {{- include "blob-storage.labels" . | nindent 4 }}
+data:
+  config.yaml: |
+    server:
+      port: {{ .Values.service.http.port }}
+      tls:
+        enabled: {{ .Values.security.tls.enabled }}
+        certFile: {{ .Values.security.tls.certFile }}
+        keyFile: {{ .Values.security.tls.keyFile }}
+    storage:
+      dataDir: {{ .Values.storage.dataDir }}
+      tempDir: {{ .Values.storage.tempDir }}
+      writeBufferMB: {{ .Values.storage.writeBufferMB }}
+    observability:
+      logLevel: {{ .Values.logLevel }}
+      metricsPort: {{ .Values.metrics.port }}
+      tracing:
+        exporter: {{ .Values.observability.tracing.exporter }}
+        sampleRatio: {{ .Values.observability.tracing.sampleRatio }}
+    replication:
+      factor: {{ .Values.replication.factor }}
+      quorumWrites: {{ .Values.replication.quorumWrites }}
+      quorumReads: {{ .Values.replication.quorumReads }}
+    membership:
+      bindAddr: 0.0.0.0
+      bindPort: {{ .Values.membership.port }}
+      peers: []
+    security:
+      enableServerSideEncryption: {{ .Values.security.encryption.enabled }}
+      kmsEndpoint: {{ .Values.security.encryption.kmsEndpoint }}
+      kmsProvider: {{ .Values.security.encryption.kmsProvider }}
+      encryptionAlgorithm: {{ .Values.security.encryption.algorithm }}
+      keyRotationInterval: {{ .Values.security.encryption.keyRotationInterval }}
+

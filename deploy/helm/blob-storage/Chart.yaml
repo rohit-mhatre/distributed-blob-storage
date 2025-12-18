@@ -1,0 +1,16 @@
+apiVersion: v2
+name: blob-storage
+description: A Helm chart for Blob Storage distributed object storage system
+type: application
+version: 0.1.0
+appVersion: "1.0.0"
+keywords:
+  - blob-storage
+  - object-storage
+  - distributed-storage
+maintainers:
+  - name: Blob Storage Team
+home: https://github.com/rohit-mhatre/blob-storage
+sources:
+  - https://github.com/rohit-mhatre/blob-storage
+

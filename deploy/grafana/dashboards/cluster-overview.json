@@ -1,0 +1,142 @@
+{
+  "dashboard": {
+    "title": "Blob Storage - Cluster Overview",
+    "tags": ["blob-storage", "cluster"],
+    "timezone": "browser",
+    "schemaVersion": 16,
+    "version": 1,
+    "refresh": "30s",
+    "panels": [
+      {
+        "id": 1,
+        "title": "Cluster Nodes Status",
+        "type": "stat",
+        "gridPos": {"h": 8, "w": 6, "x": 0, "y": 0},
+        "targets": [
+          {
+            "expr": "count(up{job=\"blob-storage\"} == 1)",
+            "legendFormat": "Nodes Up"
+          },
+          {
+            "expr": "count(up{job=\"blob-storage\"} == 0)",
+            "legendFormat": "Nodes Down"
+          }
+        ],
+        "options": {
+          "colorMode": "value",
+          "graphMode": "area",
+          "orientation": "auto"
+        }
+      },
+      {
+        "id": 2,
+        "title": "Cluster Nodes Over Time",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 18, "x": 6, "y": 0},
+        "targets": [
+          {
+            "expr": "count(up{job=\"blob-storage\"} == 1)",
+            "legendFormat": "Nodes Up"
+          },
+          {
+            "expr": "count(up{job=\"blob-storage\"} == 0)",
+            "legendFormat": "Nodes Down"
+          }
+        ],
+        "yaxes": [
+          {"format": "short", "label": "Node Count"},
+          {"format": "short"}
+        ]
+      },
+      {
+        "id": 3,
+        "title": "Node Status by Instance",
+        "type": "table",
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 8},
+        "targets": [
+          {
+            "expr": "up{job=\"blob-storage\"}",
+            "format": "table",
+            "instant": true
+          }
+        ],
+        "columns": [
+          {"text": "Instance", "value": "instance"},
+          {"text": "Status", "value": "Value"}
+        ]
+      },
+      {
+        "id": 4,
+        "title": "Hash Ring Node Count",
+        "type": "stat",
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 8},
+        "targets": [
+          {
+            "expr": "blob_storage_hash_ring_node_count",
+            "legendFormat": "Nodes in Ring"
+          }
+        ]
+      },
+      {
+        "id": 5,
+        "title": "Hash Ring Key Distribution",
+        "type": "bargauge",
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 16},
+        "targets": [
+          {
+            "expr": "blob_storage_hash_ring_keys_per_node",
+            "legendFormat": "{{instance}}"
+          }
+        ],
+        "options": {
+          "orientation": "horizontal",
+          "displayMode": "gradient"
+        }
+      },
+      {
+        "id": 6,
+        "title": "Cluster Member Events",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 16},
+        "targets": [
+          {
+            "expr": "rate(blob_storage_membership_join_events_total[5m])",
+            "legendFormat": "Joins"
+          },
+          {
+            "expr": "rate(blob_storage_membership_leave_events_total[5m])",
+            "legendFormat": "Leaves"
+          },
+          {
+            "expr": "rate(blob_storage_membership_update_events_total[5m])",
+            "legendFormat": "Updates"
+          }
+        ]
+      },
+      {
+        "id": 7,
+        "title": "Node Uptime",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 24, "x": 0, "y": 24},
+        "targets": [
+          {
+            "expr": "time() - blob_storage_node_start_time_seconds",
+            "legendFormat": "{{instance}}"
+          }
+        ],
+        "yaxes": [
+          {"format": "s", "label": "Uptime (seconds)"},
+          {"format": "short"}
+        ]
+      }
+    ],
+    "time": {
+      "from": "now-1h",
+      "to": "now"
+    },
+    "timepicker": {
+      "refresh_intervals": ["10s", "30s", "1m", "5m", "15m", "30m", "1h", "2h", "1d"]
+    }
+  }
+}
+

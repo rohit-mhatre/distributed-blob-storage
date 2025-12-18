@@ -1,0 +1,33 @@
+server:
+  port: 8080
+  tls:
+    enabled: false
+    certFile: ./certs/server.crt
+    keyFile: ./certs/server.key
+storage:
+  dataDir: ./data
+  tempDir: ./tmp
+  writeBufferMB: 32
+  tiering:
+    hotMaxGB: 256
+    coldBackend: s3://my-bucket
+observability:
+  logLevel: info
+  metricsPort: 9090
+  tracing:
+    exporter: stdout
+    sampleRatio: 0.05
+replication:
+  factor: 3
+  quorumWrites: 2
+  quorumReads: 2
+membership:
+  bindAddr: 0.0.0.0
+  bindPort: 7946
+  peers: []
+security:
+  enableServerSideEncryption: true
+  kmsEndpoint: http://localhost:8200
+  kmsProvider: mock  # mock, vault, aws
+  encryptionAlgorithm: AES256-GCM
+  keyRotationInterval: 30d
